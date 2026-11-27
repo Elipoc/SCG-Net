@@ -1,0 +1,27 @@
+name: SPM_CONFIDENCE
+distributed: false
+experiment_name: spm_confidence
+type: confidence
+gpu_ids:
+- 0
+train_dataset:
+  dataset_name: "ST"
+  corrupted_dir: "data/train_ST/corrupted"
+  gt_dir: "data/train_ST/mask"
+  resolution: [64, 256]
+  batch_size: 32
+  num_workers: 8
+  use_shuffle: true
+log: "logs"
+cum: 32
+epoch: 20
+beta1: 0.9
+beta2: 0.999
+spm_learning_rate: 0.0001
+print_freq: 200
+resume_state: null
+base_resume_state: "checkpoints/spm.pt"
+freeze_base: true
+confidence_alpha: 4.0
+confidence_loss_weight: 1.0
+structure_loss_weight: 0.0

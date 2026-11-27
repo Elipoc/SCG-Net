@@ -1,0 +1,56 @@
+# Inference configuration for the multi-scale Adapter RM (no confidence head).
+# Use the base SPM checkpoint (trained with config/train_spm.yaml) as spm.pt and
+# the multi-scale RM checkpoint as rm_gen.pth inside --ckpt_dir.
+name: GSDM
+distributed: false
+val_dataset:
+  input_dir: null
+  output_dir: null
+  resolution: [64, 256]
+gpu_ids:
+- 0
+RM:
+  model:
+    beta_schedule:  # use munual beta_schedule for acceleration
+      train:
+        linear_end: 0.01
+        linear_start: 1.0e-06
+        n_timestep: 2000
+        schedule: linear
+      val:
+        linear_end: 0.01
+        linear_start: 1.0e-06
+        n_timestep: 2000
+        schedule: linear
+    diffusion:
+      channels: 3
+      conditional: true
+      image_size: [64, 256]
+      sampling_timesteps: 1
+    finetune_norm: false
+    unet:
+      type: controlnet
+      attn_res: [16]
+      channel_multiplier: [1, 2, 4, 8, 8]
+      control_channels: [32, 64, 128, 256]
+      control_scales: [1.0, 1.0, 1.0, 1.0]
+      dropout: 0.2
+      in_channel: 9
+      inject_mid: true
+      inject_up: true
+      inner_channel: 64
+      out_channel: 3
+      res_blocks: 2
+    which_model_G: sr3
+  path:
+    log: logs
+    results: results
+    resume_state: "checkpoints/rm"  # overridden by --ckpt_dir/rm
+    tb_logger: tb_logger
+  phase: val
+SPM:
+  type: default  # base SPM; feature_map must stay true for Adapter features
+  cum: 32
+  feature_map: true
+  in_channels: 3
+  resume_state: "checkpoints/spm.pt"  # overridden by --ckpt_dir/spm.pt

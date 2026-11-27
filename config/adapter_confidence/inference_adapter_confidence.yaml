@@ -1,0 +1,63 @@
+# Inference configuration for the multi-scale Adapter RM with the spatial
+# confidence head. Put the confidence SPM checkpoint at spm.pt and the
+# confidence RM checkpoint at rm_gen.pth inside --ckpt_dir.
+name: GSDM
+distributed: false
+val_dataset:
+  input_dir: null
+  output_dir: null
+  resolution: [64, 256]
+gpu_ids:
+- 0
+RM:
+  model:
+    beta_schedule:  # use munual beta_schedule for acceleration
+      train:
+        linear_end: 0.01
+        linear_start: 1.0e-06
+        n_timestep: 2000
+        schedule: linear
+      val:
+        linear_end: 0.01
+        linear_start: 1.0e-06
+        n_timestep: 2000
+        schedule: linear
+    diffusion:
+      channels: 3
+      conditional: true
+      image_size: [64, 256]
+      sampling_timesteps: 1
+    finetune_norm: false
+    unet:
+      type: controlnet_confidence
+      attn_res: [16]
+      channel_multiplier: [1, 2, 4, 8, 8]
+      control_channels: [32, 64, 128, 256]
+      control_scales: [1.0, 1.0, 1.0, 1.0]
+      min_confidence: 0.05
+      confidence_power: 1.0
+      gate_mid: true
+      dropout: 0.2
+      in_channel: 9
+      inject_mid: true
+      inject_up: true
+      inner_channel: 64
+      out_channel: 3
+      res_blocks: 2
+    which_model_G: sr3
+  path:
+    log: logs
+    results: results
+    resume_state: "checkpoints/rm"  # overridden by --ckpt_dir/rm
+    tb_logger: tb_logger
+  # Input-level structure gating; keep it false to reproduce the trained RM.
+  confidence:
+    gate_structure: false
+    structure_neutral: 0.0
+  phase: val
+SPM:
+  type: confidence  # ConfidenceSPM: structure map + multi-scale features + confidence
+  cum: 32
+  feature_map: true
+  in_channels: 3
+  resume_state: "checkpoints/spm.pt"  # overridden by --ckpt_dir/spm.pt

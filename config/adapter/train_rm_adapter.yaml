@@ -1,0 +1,67 @@
+name: RM
+distributed: true
+experiment_name: 256_adapter_rm
+train_dataset:
+  dataset_name: "ST"
+  corrupted_dir: "data/train_ST/corrupted"
+  gt_dir: "data/train_ST/intact"
+  resolution: [64, 256]
+  batch_size: 8
+  num_workers: 4
+  use_shuffle: true
+gpu_ids:
+- 0
+model:
+  beta_schedule:
+    train:
+      linear_end: 0.01
+      linear_start: 1.0e-06
+      n_timestep: 2000
+      schedule: linear
+    val:
+      linear_end: 0.01
+      linear_start: 1.0e-06
+      n_timestep: 2000
+      schedule: linear
+  diffusion:
+    channels: 3
+    conditional: true
+    image_size: [64, 256]
+    sampling_timesteps: 1
+  finetune_norm: false
+  unet:
+    type: controlnet
+    attn_res: [16]
+    channel_multiplier: [1, 2, 4, 8, 8]
+    control_channels: [32, 64, 128, 256]
+    control_scales: [1.0, 1.0, 1.0, 1.0]
+    dropout: 0.2
+    in_channel: 9
+    inject_mid: true
+    inject_up: true
+    inner_channel: 64
+    out_channel: 3
+    res_blocks: 2
+    trainable: adapters
+  which_model_G: sr3
+path:
+  log: "logs"
+  results: "results"
+  resume_state: "checkpoints/rm"  # loads checkpoints/rm_gen.pth
+  resume_optimizer: false
+  tb_logger: "tb_logger"
+  SPM_pretrain: "checkpoints/spm.pt"
+phase: train
+SPM_cum: 32
+train:
+  ema_scheduler:
+    ema_decay: 0.9999
+    step_start_ema: 5000
+    update_ema_every: 1
+  n_iter: 465000
+  optimizer:
+    lr: 0.0001
+    type: adam
+  print_freq: 200
+  save_checkpoint_freq: 2500
+  save_optimizer: false
