@@ -1,3 +1,10 @@
+# Third-Party CRNN Component
+
+This directory vendors a PyTorch CRNN implementation used by SCG-Net's SPM
+perceptual loss. The content below documents the upstream component and is not
+the SCG-Net paper description. See the repository-level `README.md` for
+SCG-Net instructions and `LICENSE.md` for the component license.
+
 Convolutional Recurrent Neural Network
 ======================================
 
@@ -7,7 +14,7 @@ Origin software could be found in [crnn](https://github.com/bgshih/crnn)
 Run demo
 --------
 A demo program can be found in ``demo.py``. Before running the demo, download a pretrained model
-from [Baidu Netdisk](https://pan.baidu.com/s/1pLbeCND) or [Dropbox](https://www.dropbox.com/s/dboqjk20qjkpta3/crnn.pth?dl=0). 
+from [Baidu Netdisk](https://pan.baidu.com/s/1pLbeCND) or [Dropbox](https://www.dropbox.com/s/dboqjk20qjkpta3/crnn.pth?dl=0).
 This pretrained model is converted from auther offered one by ``tool``.
 Put the downloaded model file ``crnn.pth`` into directory ``data/``. Then launch the demo by:
 

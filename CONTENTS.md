@@ -1,26 +1,26 @@
-# Paper Release Contents
+# SCG-Net Code Release Contents
 
-This directory contains the reproducible code paths for the GSDM baseline and
-the paper model extensions that predate the later structure-correction work.
+This directory is the compact code release for **SCG-Net: Structure-Confidence
+Guided Network for Text Image Inpainting**.
 
 ## Included
 
-- Original GSDM SPM/RM training and inference code.
-- Multi-scale SPM feature extraction and zero-initialized Adapter modules.
-- Confidence-map prediction, confidence projection onto Adapter injections,
-  and optional input-structure confidence gating.
-- Eight YAML templates covering baseline, multi-scale Adapter, and confidence
-  training/inference. Dataset-specific copies and ablation YAMLs are omitted.
-- The vendored CRNN encoder used by the SPM perceptual loss (`crnn/`), the
-  PSNR/SSIM metrics (`metrics/`), and the original `ddpm` UNet modules.
+- The GSDM-based Structure Prediction Module (SPM) and diffusion
+  Reconstruction Module (RM).
+- Four-scale SPM feature extraction and zero-initialized lightweight adapters.
+- Confidence prediction and confidence-gated multi-scale residual injection.
+- Training entry points for the base modules, confidence head, ungated adapter
+  ablation, and full SCG-Net.
+- Inference configurations for GSDM, the ungated adapter ablation, and SCG-Net.
+- Eight YAML templates covering the released training and inference paths.
+- Vendored CRNN code used by the SPM perceptual loss and PSNR/SSIM utilities.
 
-## Deliberately excluded
+## Not Included
 
-- All datasets, sample images, and ground-truth files.
-- Model checkpoints, optimizer states, logs, TensorBoard files, and generated
-  results.
-- Dataset-specific and ablation configuration copies.
-- Structure repair, three-stage correction, feature repair, gate-intervention,
-  and other post-paper experiments.
+- Datasets, sample images, or ground-truth files.
+- Model checkpoints or optimizer states.
+- Logs, TensorBoard data, and generated results.
+- Dataset-specific duplicate YAML files and additional experimental ablations.
 
-The exact method-to-file mapping is documented in `README.md`.
+See `README.md` for environment setup, data layout, training, inference, and
+attribution details.

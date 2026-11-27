@@ -1,149 +1,196 @@
-## Text Image Inpainting via Global Structure-Guided Diffusion Models (Accepted by AAAI-24)
+# SCG-Net: Structure-Confidence Guided Network for Text Image Inpainting
 
-*[Shipeng Zhu](http://palm.seu.edu.cn/homepage/zhushipeng/demo/index.html), [Pengfei Fang](https://fpfcjdsg.github.io/), Chenjie Zhu, [Zuoyan Zhao](http://palm.seu.edu.cn/homepage/zhaozuoyan/index.html), Qiang Xu, [Hui Xue](http://palm.seu.edu.cn/hxue/)*
+Official PyTorch implementation of **SCG-Net**, by Zhiyong Wu, Jiayi Lin,
+Aimin Yang, and Peijian Zeng.
 
-Paper: [(arXiv 2401.14832)](https://arxiv.org/abs/2401.14832), [(AAAI-24)](https://ojs.aaai.org/index.php/AAAI/article/view/28612)
+SCG-Net addresses blind text image inpainting, where the model restores damaged
+text without a corruption mask or target-text annotation. It extends the
+two-stage GSDM framework with hierarchical structural control and spatial
+confidence gating. Multi-scale features from the Structure Prediction Module
+(SPM) are injected into the diffusion Reconstruction Module (RM) through
+zero-initialized lightweight adapters. A confidence head estimates where the
+predicted structure is reliable and gates the adapter residuals at every scale.
 
-This repository offers the official Pytorch code for this paper. If you have any questions, feel free to contact Shipeng Zhu (shipengzhu@seu.edu.cn) or Chenjie Zhu (chenjiezhu@seu.edu.cn).
+This repository contains the code release associated with the SCG-Net
+manuscript. Paper and checkpoint links will be added when they are publicly
+available.
 
-This release contains the original GSDM implementation together with the
-paper extension used in our experiments: multi-scale Adapter modules and
-the spatial confidence head/gating path. Later structure-repair and
-three-stage correction experiments are intentionally excluded.
+## Method
 
+SCG-Net has three main components:
 
-## Environment Setup
+1. **Structure Prediction Module:** predicts the text structure and exposes a
+   four-scale feature hierarchy.
+2. **Hierarchical structure adapters:** project the SPM features into matched
+   stages of the diffusion U-Net without duplicating the RM encoder.
+3. **Confidence-gated residual control:** predicts a dense structural
+   confidence map and attenuates unreliable adapter residuals while retaining
+   the original input-level structure condition.
 
-![python](https://img.shields.io/badge/Python-v3.10-green.svg?style=plastic)  ![pytorch](https://img.shields.io/badge/Pytorch-v1.13.1-green.svg?style=plastic)  ![cuda](https://img.shields.io/badge/Cuda-v11.6-green.svg?style=plastic)
+The implementation uses staged optimization: train the base SPM and RM, train
+the confidence head with the SPM backbone frozen, and then train the adapters
+with the confidence-SPM and pretrained RM backbone fixed.
 
-* Clone this repo
+## Environment
 
-* Create a conda environment and activate it.
-
-* Install related version Pytorch following
-
-  ```
-  conda install pytorch==1.13.1 torchvision==0.14.1 torchaudio==0.13.1 pytorch-cuda=11.6 -c pytorch -c nvidia
-  ```
-
-* Install the required packages
-
-* Download the pre-trained checkpoints and move these files into the "checkpoint" directory (the default `--ckpt_dir`).
-
-## Inference phase
+The reference environment uses Python 3.10, PyTorch 1.13.1, torchvision 0.14.1,
+and CUDA 11.6.
 
 ```bash
-python inference.py --config config/inference.yaml --input_dir input --output_dir output --save_sp False
+conda create -n scgnet python=3.10
+conda activate scgnet
+conda install pytorch==1.13.1 torchvision==0.14.1 \
+  pytorch-cuda=11.6 -c pytorch -c nvidia
+pip install -r requirements.txt
 ```
 
-* config: The path loading yaml file.
-* input_dir: The input image path.
-* output_dir: The Output image path.
-* save_sp: Whether to save structure prediction images (`True`/`False`).
-* ckpt_dir: Directory containing `spm.pt` and `rm_gen.pth` (default `./checkpoint`).
+The SPM perceptual loss also requires a pretrained CRNN checkpoint at
+`crnn/data/crnn.pth`. The vendored CRNN implementation and its upstream usage
+notes are in `crnn/`.
 
-The configuration files for inference are:
+## Data
 
-| Model | Configuration |
+The training configurations expect one of the following directory layouts:
+
+```text
+data/
+  train_ST/
+    corrupted/
+    intact/
+    mask/
+  train_HT/
+    corrupted/
+    intact/
+    mask/
+```
+
+The included templates use TII-ST. To train on TII-HT or another dataset,
+change `dataset_name`, `corrupted_dir`, and `gt_dir` in the selected YAML file.
+Datasets, checkpoints, and generated outputs are not included in this
+repository.
+
+## Configuration
+
+Eight configuration templates cover the released training and inference paths:
+
+| Purpose | Configuration |
 | --- | --- |
-| GSDM baseline | `config/inference.yaml` (default) |
-| Multi-scale Adapter | `config/adapter/inference_adapter.yaml` |
-| Multi-scale Adapter + confidence head | `config/adapter_confidence/inference_adapter_confidence.yaml` |
+| Base SPM training | `config/train_spm.yaml` |
+| Base RM training | `config/train_rm.yaml` |
+| Base GSDM inference | `config/inference.yaml` |
+| Multi-scale adapter training (ungated ablation) | `config/adapter/train_rm_adapter.yaml` |
+| Multi-scale adapter inference (ungated ablation) | `config/adapter/inference_adapter.yaml` |
+| Confidence-head training | `config/adapter_confidence/train_spm_confidence.yaml` |
+| SCG-Net RM training | `config/adapter_confidence/train_rm_confidence.yaml` |
+| SCG-Net inference | `config/adapter_confidence/inference_adapter_confidence.yaml` |
 
-For the confidence configuration, `spm.pt` must be the confidence SPM
-checkpoint produced by `train_spm_confidence.py`. The other configurations
-use the base SPM checkpoint.
+`inference_adapter.yaml` is the ungated multi-scale ablation. The full SCG-Net
+uses `inference_adapter_confidence.yaml`.
 
-## Datasets and Pre-trained Checkpoints
+## Training
 
-- Download the TII-HT and TII-ST datasets from: [Baidu Cloud](https://pan.baidu.com/s/1ENLY0pn3amnlOvi4GzNdzg), Passwd: h5i0; [Google Drive](https://drive.google.com/drive/folders/1eN8Mn1wruhhu98wWJmaQOmYvQfbR0Z20?usp=sharing).
-- Download the Checkpoints from: [Baidu Cloud](https://pan.baidu.com/s/1MiyY50A2dGy0wyndYonHUA ), Passwd: dlr6; [Google Drive](https://drive.google.com/drive/folders/1ykYNzv-aYltC5I36T6SqvGWwg8no6uhY?usp=sharing).
+First train the base SPM and RM:
 
-## Training phase
+```bash
+python train_spm.py --config config/train_spm.yaml
+python train_rm.py --config config/train_rm.yaml
+```
 
-#### Step 1: Training SPM
+Place the selected base checkpoints at:
+
+```text
+checkpoints/spm.pt
+checkpoints/rm_gen.pth
+```
+
+Then train the SCG-Net confidence head and confidence-gated adapters:
+
+```bash
+python train_spm_confidence.py \
+  --config config/adapter_confidence/train_spm_confidence.yaml
+
+python train_rm_confidence.py \
+  --config config/adapter_confidence/train_rm_confidence.yaml
+```
+
+After confidence-head training, set `path.SPM_pretrain` in the RM configuration
+to the produced confidence-SPM checkpoint, or place it at the template path
+`checkpoints/spm_confidence.pt`. Dataset, checkpoint, logging, and optimization
+settings should be reviewed before launching a full training run.
+
+For the ungated multi-scale ablation, run:
+
+```bash
+python train_rm.py --config config/adapter/train_rm_adapter.yaml
+```
+
+## Inference
+
+For full SCG-Net inference, create a checkpoint directory containing the
+confidence-SPM checkpoint renamed to `spm.pt` and the trained RM checkpoint
+renamed to `rm_gen.pth`:
+
+```text
+checkpoint_scgnet/
+  spm.pt
+  rm_gen.pth
+```
+
+Run inference with:
+
+```bash
+python inference.py \
+  --config config/adapter_confidence/inference_adapter_confidence.yaml \
+  --ckpt_dir checkpoint_scgnet \
+  --input_dir input \
+  --output_dir output
+```
+
+Use `--save_sp True` to save the predicted structure beside each restored
+image. Use `config/inference.yaml` for the GSDM baseline and
+`config/adapter/inference_adapter.yaml` for the ungated adapter ablation; their
+checkpoints must match the selected model architecture.
+
+## Evaluation
+
+PSNR and SSIM utilities are provided in `metrics/`:
 
 ```python
-python train_spm.py
+from metrics.eval import get_psnr_ssim
+
+get_psnr_ssim(gt_path="path/to/ground_truth", output_path="path/to/output")
 ```
 
-* Modify the training configuration in this file ——"config/train_spm.yaml"
+## Repository Structure
 
-#### Step 2: Training RM
-
-```
-python train_rm.py
-```
-
-* Modify the training configuration in this file ——"config/train_rm.yaml"
-* Note that training RM requires a pre-trained SPM checkpoint,  and the path should be modified in the above file.
-* Download the checkpoint of the pre-trained CRNN model into the path: "crnn/data/"
-
-## Paper extension
-
-The extension code is organized as follows:
-
-- `model_variants/unet_control.py`: zero-initialized multi-scale adapters that
-  inject SPM features at the UNet down, middle, and up blocks.
-- `model_variants/spm_confidence.py`: SPM confidence head that predicts a
-  spatial reliability map alongside the structure map and feature pyramid.
-- `model_variants/unet_control_confidence.py`: confidence-weighted adapter
-  injection, including resize, power, and minimum-confidence calibration.
-- `model_variants/confidence_gating.py`: optional input-level structure gating.
-- `train_spm_confidence.py` and `train_rm_confidence.py`: confidence-head and
-  confidence-conditioned RM training.
-
-The multi-scale/confidence UNets reuse the `sr3` UNet building blocks, so keep
-`model.which_model_G: sr3` in every Adapter YAML.
-
-The corresponding YAML files are in `config/adapter/` and
-`config/adapter_confidence/`. Each directory contains only the main training
-and inference templates. Dataset-specific copies and ablation configurations
-are intentionally omitted; change `train_dataset` in the selected YAML to use
-another dataset.
-
-The directory and file names use the new `adapter` terminology. The
-`model.unet.type` values inside YAML remain `controlnet*` because they are the
-existing registry keys consumed by the unchanged Python implementation.
-
-For the implementation-to-configuration mapping, use:
-
-| Method component | Code entry point | Training configuration | Inference configuration |
-| --- | --- | --- | --- |
-| Multi-scale adapters | `model_variants/unet_control.py` (`ControlProjection`, `ControlUNet`) | `config/adapter/train_rm_adapter.yaml` | `config/adapter/inference_adapter.yaml` |
-| Confidence prediction | `model_variants/spm_confidence.py` (`ConfidenceSPM`) | `config/adapter_confidence/train_spm_confidence.yaml` | used by the confidence row below |
-| Confidence projection/gating | `model_variants/unet_control_confidence.py` (`ConfidenceControlUNet`) and `model_variants/confidence_gating.py` | `config/adapter_confidence/train_rm_confidence.yaml` | `config/adapter_confidence/inference_adapter_confidence.yaml` |
-
-The extension training entry points are:
-
-```bash
-# confidence head on top of a frozen SPM
-python train_spm_confidence.py --config config/adapter_confidence/train_spm_confidence.yaml
-# multi-scale Adapter RM (no confidence head)
-python train_rm.py --config config/adapter/train_rm_adapter.yaml
-# multi-scale Adapter RM with confidence-weighted injection
-python train_rm_confidence.py --config config/adapter_confidence/train_rm_confidence.yaml
+```text
+config/                  Training and inference templates
+crnn/                    Vendored CRNN used by the SPM perceptual loss
+metrics/                 PSNR and SSIM evaluation
+model/                   Base SPM, diffusion RM, and U-Net implementation
+model_variants/          Multi-scale adapters and confidence-gated variants
+inference.py             Shared inference entry point
+train_spm.py             Base SPM training
+train_rm.py              Base or ungated-adapter RM training
+train_spm_confidence.py  Confidence-head training
+train_rm_confidence.py   Full SCG-Net RM training
 ```
 
-The baseline and confidence scripts use their main configurations by default;
-Adapter training still requires the explicit `--config` shown above. Place the
-base checkpoints at `checkpoints/spm.pt` and `checkpoints/rm_gen.pth`;
-confidence training writes a confidence SPM that should be copied to
-`checkpoints/spm_confidence.pt` before RM training. All dataset, checkpoint,
-log, and result directories are intentionally left outside this release.
-Update the paths in the selected YAML before training.
+## Acknowledgements
 
+SCG-Net is built on the official implementation of
+[GSDM](https://github.com/blackprotoss/GSDM): **Text Image Inpainting via
+Global Structure-Guided Diffusion Models**. The repository also vendors a
+PyTorch CRNN implementation derived from
+[bgshih/crnn](https://github.com/bgshih/crnn). Please follow the corresponding
+licenses and cite the upstream works when using those components.
 
 ## Citation
 
-  ```
-@inproceedings{zhu2024gsdm,
-  title={Text image inpainting via global structure-guided diffusion models},
-  author={Zhu, Shipeng and Fang, Pengfei and Zhu, Chenjie and Zhao, Zuoyan and Xu, Qiang and Xue, Hui},
-  booktitle={Proceedings of the AAAI Conference on Artificial Intelligence},
-  volume={38},
-  number={7},
-  pages={7775-7783},
-  year={2024}
-}
-  ```
+The SCG-Net citation will be added after the paper record is publicly
+available. Please do not use the GSDM citation as the citation for SCG-Net.
+
+## License
+
+See `LICENSE` and `crnn/LICENSE.md` for the licenses and attribution notices
+that apply to the included code.
