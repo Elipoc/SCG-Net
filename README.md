@@ -69,60 +69,55 @@ change `dataset_name`, `corrupted_dir`, and `gt_dir` in the selected YAML file.
 Datasets, checkpoints, and generated outputs are not included in this
 repository.
 
-## Configuration
-
-Eight configuration templates cover the released training and inference paths:
-
-| Purpose | Configuration |
-| --- | --- |
-| Base SPM training | `config/train_spm.yaml` |
-| Base RM training | `config/train_rm.yaml` |
-| Base GSDM inference | `config/inference.yaml` |
-| Multi-scale adapter training (ungated ablation) | `config/adapter/train_rm_adapter.yaml` |
-| Multi-scale adapter inference (ungated ablation) | `config/adapter/inference_adapter.yaml` |
-| Confidence-head training | `config/adapter_confidence/train_spm_confidence.yaml` |
-| SCG-Net RM training | `config/adapter_confidence/train_rm_confidence.yaml` |
-| SCG-Net inference | `config/adapter_confidence/inference_adapter_confidence.yaml` |
-
-`inference_adapter.yaml` is the ungated multi-scale ablation. The full SCG-Net
-uses `inference_adapter_confidence.yaml`.
-
 ## Training
 
-First train the base SPM and RM:
+SCG-Net is trained in three stages. Review the dataset and checkpoint paths in
+the corresponding YAML file before starting each stage.
+
+### Stage 1: Pretrain the SPM and RM
+
+Train the structure prediction module, followed by the diffusion reconstruction
+module:
 
 ```bash
 python train_spm.py --config config/train_spm.yaml
 python train_rm.py --config config/train_rm.yaml
 ```
 
-Place the selected base checkpoints at:
+For the following stages, place the pretrained weights at:
 
 ```text
 checkpoints/spm.pt
 checkpoints/rm_gen.pth
 ```
 
-Then train the SCG-Net confidence head and confidence-gated adapters:
+### Stage 2: Train the confidence head
+
+Keep the pretrained SPM backbone frozen and train the confidence head:
 
 ```bash
 python train_spm_confidence.py \
   --config config/adapter_confidence/train_spm_confidence.yaml
+```
 
+Set `base_resume_state` in the YAML file to the pretrained SPM checkpoint. The
+trained confidence-SPM checkpoint contains both the frozen SPM backbone and the
+confidence head.
+
+### Stage 3: Train SCG-Net
+
+Place the confidence-SPM checkpoint at `checkpoints/spm_confidence.pt`, or
+update `path.SPM_pretrain` in the training YAML. Then train the confidence-gated
+multi-scale adapters while keeping the confidence-SPM and pretrained RM
+backbone frozen:
+
+```bash
 python train_rm_confidence.py \
   --config config/adapter_confidence/train_rm_confidence.yaml
 ```
 
-After confidence-head training, set `path.SPM_pretrain` in the RM configuration
-to the produced confidence-SPM checkpoint, or place it at the template path
-`checkpoints/spm_confidence.pt`. Dataset, checkpoint, logging, and optimization
-settings should be reviewed before launching a full training run.
-
-For the ungated multi-scale ablation, run:
-
-```bash
-python train_rm.py --config config/adapter/train_rm_adapter.yaml
-```
+The resulting `rm_gen.pth`, together with the confidence-SPM checkpoint, forms
+the final SCG-Net model used for inference.
 
 ## Inference
 
@@ -147,9 +142,7 @@ python inference.py \
 ```
 
 Use `--save_sp True` to save the predicted structure beside each restored
-image. Use `config/inference.yaml` for the GSDM baseline and
-`config/adapter/inference_adapter.yaml` for the ungated adapter ablation; their
-checkpoints must match the selected model architecture.
+image.
 
 ## Evaluation
 
@@ -171,19 +164,10 @@ model/                   Base SPM, diffusion RM, and U-Net implementation
 model_variants/          Multi-scale adapters and confidence-gated variants
 inference.py             Shared inference entry point
 train_spm.py             Base SPM training
-train_rm.py              Base or ungated-adapter RM training
+train_rm.py              Base RM training
 train_spm_confidence.py  Confidence-head training
 train_rm_confidence.py   Full SCG-Net RM training
 ```
-
-## Acknowledgements
-
-SCG-Net is built on the official implementation of
-[GSDM](https://github.com/blackprotoss/GSDM): **Text Image Inpainting via
-Global Structure-Guided Diffusion Models**. The repository also vendors a
-PyTorch CRNN implementation derived from
-[bgshih/crnn](https://github.com/bgshih/crnn). Please follow the corresponding
-licenses and cite the upstream works when using those components.
 
 ## Citation
 
