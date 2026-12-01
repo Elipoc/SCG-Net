@@ -32,24 +32,31 @@ with the confidence-SPM and pretrained RM backbone fixed.
 
 ## Environment
 
-The reference environment uses Python 3.10, PyTorch 1.13.1, torchvision 0.14.1,
-and CUDA 11.6.
+The reference environment is Python 3.10, PyTorch 1.13.1, torchvision 0.14.1,
+and CUDA 11.6. Install PyTorch with the matching CUDA build, then install the
+remaining dependencies from `requirements.txt`:
 
 ```bash
 conda create -n scgnet python=3.10
 conda activate scgnet
-conda install pytorch==1.13.1 torchvision==0.14.1 \
+conda install pytorch==1.13.1 torchvision==0.14.1 torchaudio==0.13.1 \
   pytorch-cuda=11.6 -c pytorch -c nvidia
 pip install -r requirements.txt
 ```
 
 The SPM perceptual loss also requires a pretrained CRNN checkpoint at
-`crnn/data/crnn.pth`. The vendored CRNN implementation and its upstream usage
-notes are in `crnn/`.
+`crnn/data/crnn.pth`. The CRNN source is included in `crnn/`; download its
+pretrained weights separately and place them at the path above.
 
 ## Data
 
-The training configurations expect one of the following directory layouts:
+Download TII-ST and TII-HT from the links provided by the [official GSDM
+repository](https://github.com/blackprotoss/GSDM):
+[Baidu Cloud](https://pan.baidu.com/s/1ENLY0pn3amnlOvi4GzNdzg) (password:
+`h5i0`) or [Google Drive](https://drive.google.com/drive/folders/1eN8Mn1wruhhu98wWJmaQOmYvQfbR0Z20?usp=sharing).
+
+After extraction, arrange the training data as follows. The filenames in
+`corrupted/` must match the corresponding files in `intact/` or `mask/`.
 
 ```text
 data/
@@ -63,10 +70,16 @@ data/
     mask/
 ```
 
-The included templates use TII-ST. To train on TII-HT or another dataset,
-change `dataset_name`, `corrupted_dir`, and `gt_dir` in the selected YAML file.
-Datasets, checkpoints, and generated outputs are not included in this
-repository.
+The included training templates use TII-ST paths. For TII-HT, update
+`dataset_name`, `corrupted_dir`, and `gt_dir` in the training YAML files to point
+to `train_HT`. Datasets are not included in this repository.
+
+Pretrained GSDM checkpoints are available from the [official GSDM
+repository](https://github.com/blackprotoss/GSDM):
+[Baidu Cloud](https://pan.baidu.com/s/1MiyY50A2dGy0wyndYonHUA) (password:
+`dlr6`) or [Google Drive](https://drive.google.com/drive/folders/1ykYNzv-aYltC5I36T6SqvGWwg8no6uhY?usp=sharing).
+These are base-model checkpoints for initialization; they are not trained
+SCG-Net checkpoints. SCG-Net model weights are not included in this release.
 
 ## Training
 
