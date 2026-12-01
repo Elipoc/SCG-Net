@@ -1,7 +1,6 @@
 # SCG-Net: Structure-Confidence Guided Network for Text Image Inpainting
 
-Official PyTorch implementation of **SCG-Net**, by Zhiyong Wu, Jiayi Lin,
-Aimin Yang, and Peijian Zeng.
+Official PyTorch implementation of **SCG-Net**.
 
 SCG-Net addresses blind text image inpainting, where the model restores damaged
 text without a corruption mask or target-text annotation. It extends the
