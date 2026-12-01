@@ -74,12 +74,6 @@ The included training templates use TII-ST paths. For TII-HT, update
 `dataset_name`, `corrupted_dir`, and `gt_dir` in the training YAML files to point
 to `train_HT`. Datasets are not included in this repository.
 
-Pretrained GSDM checkpoints are available from the [official GSDM
-repository](https://github.com/blackprotoss/GSDM):
-[Baidu Cloud](https://pan.baidu.com/s/1MiyY50A2dGy0wyndYonHUA) (password:
-`dlr6`) or [Google Drive](https://drive.google.com/drive/folders/1ykYNzv-aYltC5I36T6SqvGWwg8no6uhY?usp=sharing).
-These are base-model checkpoints for initialization; they are not trained
-SCG-Net checkpoints. SCG-Net model weights are not included in this release.
 
 ## Training
 
