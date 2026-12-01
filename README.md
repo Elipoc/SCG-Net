@@ -14,21 +14,6 @@ This repository contains the code release associated with the SCG-Net
 manuscript. Paper and checkpoint links will be added when they are publicly
 available.
 
-## Method
-
-SCG-Net has three main components:
-
-1. **Structure Prediction Module:** predicts the text structure and exposes a
-   four-scale feature hierarchy.
-2. **Hierarchical structure adapters:** project the SPM features into matched
-   stages of the diffusion U-Net without duplicating the RM encoder.
-3. **Confidence-gated residual control:** predicts a dense structural
-   confidence map and attenuates unreliable adapter residuals while retaining
-   the original input-level structure condition.
-
-The implementation uses staged optimization: train the base SPM and RM, train
-the confidence head with the SPM backbone frozen, and then train the adapters
-with the confidence-SPM and pretrained RM backbone fixed.
 
 ## Environment
 
